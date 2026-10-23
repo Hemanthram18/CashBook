@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cash Book</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1f5f4a">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600&family=Spectral:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#eef2ee; --sheet:#f8faf7; --ink:#1d2b3a; --muted:#68757f; --rule:#c9d4cc;
+  --margin:#c0392b; --accent:#1f5f4a; --accent-ink:#ffffff; --danger:#a32d22;
+  color-scheme: light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#0f1613; --sheet:#16201b; --ink:#e4ece6; --muted:#8c9b93; --rule:#2a3a32;
+    --margin:#e0675a; --accent:#5fc2a0; --accent-ink:#0d1a14; --danger:#ef8277;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0f1613; --sheet:#16201b; --ink:#e4ece6; --muted:#8c9b93; --rule:#2a3a32;
+  --margin:#e0675a; --accent:#5fc2a0; --accent-ink:#0d1a14; --danger:#ef8277;
+  color-scheme: dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.4 "Libre Franklin",system-ui,sans-serif}
+.wrap{max-width:640px;margin:0 auto;padding:20px 16px 48px}
+h1{font:700 1.1rem "Spectral",Georgia,serif;margin:0 0 14px;letter-spacing:.02em}
+.num{font-variant-numeric:tabular-nums lining-nums}
+
+.total{background:var(--sheet);border:1px solid var(--rule);border-radius:6px;padding:18px 20px}
+.total .label{color:var(--muted);font-size:.85rem}
+.total .big{font:700 2.6rem/1.1 "Spectral",Georgia,serif;margin:2px 0 10px;overflow-wrap:anywhere}
+.sub{display:flex;gap:24px;flex-wrap:wrap;font-size:.9rem;color:var(--muted)}
+.sub b{color:var(--ink);font-weight:600}
+
+form{display:grid;grid-template-columns:1fr 130px;gap:10px;margin:18px 0 8px}
+form .full{grid-column:1/-1}
+label{display:block;font-size:.82rem;color:var(--muted);margin-bottom:3px}
+input,select{width:100%;font:inherit;color:var(--ink);background:var(--sheet);border:1px solid var(--rule);border-radius:4px;padding:10px 11px;min-height:44px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button.add{font:600 1rem "Libre Franklin",sans-serif;background:var(--accent);color:var(--accent-ink);border:0;border-radius:4px;min-height:46px;cursor:pointer}
+.err{color:var(--danger);font-size:.85rem;min-height:1.2em;margin:0 0 6px}
+
+.bar{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:22px 0 8px}
+.bar select{width:auto;min-height:38px;padding:6px 10px}
+
+.book{background:var(--sheet);border:1px solid var(--rule);border-radius:6px;position:relative;
+  background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 47px,var(--rule) 47px,var(--rule) 48px)}
+.book::before{content:"";position:absolute;top:0;bottom:0;left:56px;width:2px;background:var(--margin);opacity:.55}
+.day{display:flex;justify-content:space-between;padding:10px 14px 4px 70px;font:600 .95rem "Spectral",Georgia,serif;background:var(--sheet);border-top:1px solid var(--rule)}
+.day:first-child{border-top:0;border-radius:6px 6px 0 0}
+.line{display:grid;grid-template-columns:56px 1fr auto auto;align-items:center;min-height:48px}
+.line .n{color:var(--muted);font-size:.78rem;text-align:center}
+.line .item{padding:0 10px 0 14px;overflow-wrap:anywhere}
+.line .amt{font-weight:500;padding-right:6px}
+.acts{display:flex;padding-right:4px}
+.line button{background:none;border:0;color:var(--muted);cursor:pointer;font:500 .8rem "Libre Franklin",sans-serif;min-height:44px;min-width:44px;padding:0 6px;border-radius:4px}
+.line button.ed:hover{color:var(--accent)}
+.line button.del:hover{color:var(--danger)}
+.btns{display:flex;gap:10px}
+.btns .add{flex:1}
+button.cancel{font:500 1rem "Libre Franklin",sans-serif;background:none;color:var(--ink);border:1px solid var(--rule);border-radius:4px;min-height:46px;padding:0 18px;cursor:pointer}
+.empty{padding:36px 20px 36px 76px;color:var(--muted)}
+.foot{margin-top:18px;text-align:right;font-size:.85rem}
+.foot button{background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;font:inherit;min-height:44px}
+.foot button.sure{color:var(--danger);font-weight:600}
+.note{color:var(--muted);font-size:.8rem;margin-top:6px;text-align:right}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Cash Book</h1>
+
+  <section class="total" aria-live="polite">
+    <div class="label" id="totalLabel">Total spent</div>
+    <div class="big num" id="total">₹0.00</div>
+    <div class="sub"><span>Today <b class="num" id="today">₹0.00</b></span><span>This month <b class="num" id="month">₹0.00</b></span></div>
+  </section>
+
+  <form id="f" autocomplete="off">
+    <div><label for="item">Item</label><input id="item" maxlength="80" placeholder="e.g. Groceries" required></div>
+    <div><label for="amount">Cost (₹)</label><input id="amount" inputmode="decimal" placeholder="0.00" required></div>
+    <div class="full"><label for="date">Date</label><input id="date" type="date" required></div>
+    <div class="full btns"><button class="add" id="submitBtn" type="submit">Add spending</button><button class="cancel" id="cancelBtn" type="button" hidden>Cancel</button></div>
+    <p class="err full" id="err" role="alert"></p>
+  </form>
+
+  <div class="bar">
+    <h1 style="margin:0">Entries</h1>
+    <select id="filter" aria-label="Show entries from"></select>
+  </div>
+  <div class="book" id="book"></div>
+  <div class="foot"><button id="clear" type="button">Clear all entries</button></div>
+  <div class="note">Saved only in this browser. Nothing is sent anywhere.</div>
+</div>
+
+<script>
+(function(){
+  var KEY="cashbook:v1", entries=[], filter="all", editingId=null;
+  var $=function(id){return document.getElementById(id)};
+
+  try{ var raw=localStorage.getItem(KEY); if(raw) entries=JSON.parse(raw)||[]; }catch(e){ entries=[]; }
+  function save(){ try{ localStorage.setItem(KEY,JSON.stringify(entries)); }catch(e){} }
+
+  function money(p){ return "₹"+(p/100).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2}); }
+  function todayStr(){ var d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+  function fmtDay(s){ var p=s.split("-"); return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short",year:"numeric"}); }
+  function monthLabel(m){ var p=m.split("-"); return new Date(+p[0],+p[1]-1,1).toLocaleDateString("en-IN",{month:"long",year:"numeric"}); }
+  function sum(list){ return list.reduce(function(a,e){return a+e.paise},0); }
+  function el(tag,cls,txt){ var n=document.createElement(tag); if(cls) n.className=cls; if(txt!==undefined) n.textContent=txt; return n; }
+
+  function render(){
+    var t=todayStr(), m=t.slice(0,7);
+    $("total").textContent=money(sum(entries));
+    $("today").textContent=money(sum(entries.filter(function(e){return e.date===t})));
+    $("month").textContent=money(sum(entries.filter(function(e){return e.date.slice(0,7)===m})));
+
+    var months=Array.from(new Set(entries.map(function(e){return e.date.slice(0,7)}))).sort().reverse();
+    if(filter!=="all" && months.indexOf(filter)<0) filter="all";
+    var sel=$("filter"); sel.innerHTML="";
+    var o=el("option",null,"All time"); o.value="all"; sel.appendChild(o);
+    months.forEach(function(mm){ var op=el("option",null,monthLabel(mm)); op.value=mm; sel.appendChild(op); });
+    sel.value=filter;
+    $("totalLabel").textContent="Total spent";
+
+    var list=entries.filter(function(e){return filter==="all"||e.date.slice(0,7)===filter})
+      .sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:b.id-a.id});
+    var book=$("book"); book.innerHTML="";
+    if(!list.length){ book.appendChild(el("div","empty","Nothing recorded yet. Add your first item above.")); return; }
+
+    var groups={}, order=[];
+    list.forEach(function(e){ if(!groups[e.date]){groups[e.date]=[];order.push(e.date);} groups[e.date].push(e); });
+    var n=list.length;
+    order.forEach(function(d){
+      var h=el("div","day"); h.appendChild(el("span",null,fmtDay(d))); h.appendChild(el("span","num",money(sum(groups[d])))); book.appendChild(h);
+      groups[d].forEach(function(e){
+        var r=el("div","line");
+        r.appendChild(el("span","n num",String(n--)));
+        r.appendChild(el("span","item",e.item));
+        r.appendChild(el("span","amt num",money(e.paise)));
+        var acts=el("div","acts");
+        var ed=el("button","ed","Edit"); ed.type="button"; ed.setAttribute("aria-label","Edit "+e.item);
+        ed.addEventListener("click",function(){ startEdit(e); });
+        var b=el("button","del","Delete"); b.type="button"; b.setAttribute("aria-label","Delete "+e.item);
+        b.addEventListener("click",function(){ if(editingId===e.id) stopEdit(); entries=entries.filter(function(x){return x.id!==e.id}); save(); render(); });
+        acts.appendChild(ed); acts.appendChild(b); r.appendChild(acts); book.appendChild(r);
+      });
+    });
+  }
+
+  function startEdit(e){
+    editingId=e.id;
+    $("item").value=e.item; $("amount").value=String(e.paise/100); $("date").value=e.date;
+    $("submitBtn").textContent="Save changes"; $("cancelBtn").hidden=false; $("err").textContent="";
+    $("item").scrollIntoView({block:"center"}); $("item").focus();
+  }
+  function stopEdit(){
+    editingId=null;
+    $("item").value=""; $("amount").value=""; $("date").value=todayStr();
+    $("submitBtn").textContent="Add spending"; $("cancelBtn").hidden=true; $("err").textContent="";
+  }
+  $("cancelBtn").addEventListener("click",stopEdit);
+  $("date").value=todayStr();
+  $("filter").addEventListener("change",function(e){ filter=e.target.value; render(); });
+
+  $("f").addEventListener("submit",function(ev){
+    ev.preventDefault();
+    var item=$("item").value.trim(), amt=parseFloat($("amount").value.replace(/,/g,"")), date=$("date").value;
+    var err=$("err"); err.textContent="";
+    if(!item){ err.textContent="Enter what you bought."; return; }
+    if(!isFinite(amt)||amt<=0){ err.textContent="Enter a cost greater than zero, like 120 or 49.50."; return; }
+    if(!date){ err.textContent="Pick a date."; return; }
+    if(editingId!==null){
+      entries.forEach(function(x){ if(x.id===editingId){ x.item=item; x.paise=Math.round(amt*100); x.date=date; } });
+      save(); stopEdit(); render(); return;
+    }
+    entries.push({id:Date.now()+Math.random(),item:item,paise:Math.round(amt*100),date:date});
+    save(); render();
+    $("item").value=""; $("amount").value=""; $("item").focus();
+  });
+
+  var clearBtn=$("clear"), armed=false, timer;
+  clearBtn.addEventListener("click",function(){
+    if(!entries.length) return;
+    if(!armed){ armed=true; clearBtn.textContent="Tap again to delete everything"; clearBtn.classList.add("sure");
+      timer=setTimeout(reset,4000); return; }
+    entries=[]; save(); render(); reset();
+  });
+  function reset(){ armed=false; clearTimeout(timer); clearBtn.textContent="Clear all entries"; clearBtn.classList.remove("sure"); }
+
+  render();
+})();
+if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}
+</script>
+</body>
+</html>
