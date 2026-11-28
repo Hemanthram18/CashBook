@@ -73,7 +73,8 @@ button.add{font:600 1rem "Libre Franklin",sans-serif;background:var(--accent);co
 .btns .add{flex:1}
 button.cancel{font:500 1rem "Libre Franklin",sans-serif;background:none;color:var(--ink);border:1px solid var(--rule);border-radius:4px;min-height:46px;padding:0 18px;cursor:pointer}
 .empty{padding:36px 20px 36px 76px;color:var(--muted)}
-.foot{margin-top:18px;text-align:right;font-size:.85rem}
+.foot{margin-top:18px;display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:.85rem}
+.foot button.exp{color:var(--accent);font-weight:600}
 .foot button{background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;font:inherit;min-height:44px}
 .foot button.sure{color:var(--danger);font-weight:600}
 .note{color:var(--muted);font-size:.8rem;margin-top:6px;text-align:right}
@@ -102,7 +103,7 @@ button.cancel{font:500 1rem "Libre Franklin",sans-serif;background:none;color:va
     <select id="filter" aria-label="Show entries from"></select>
   </div>
   <div class="book" id="book"></div>
-  <div class="foot"><button id="clear" type="button">Clear all entries</button></div>
+  <div class="foot"><button id="export" class="exp" type="button">Export to Excel (CSV)</button><button id="clear" type="button">Clear all entries</button></div>
   <div class="note">Saved only in this browser. Nothing is sent anywhere.</div>
 </div>
 
@@ -200,6 +201,15 @@ button.cancel{font:500 1rem "Libre Franklin",sans-serif;background:none;color:va
   });
   function reset(){ armed=false; clearTimeout(timer); clearBtn.textContent="Clear all entries"; clearBtn.classList.remove("sure"); }
 
+  $("export").addEventListener("click",function(){
+    if(!entries.length){ $("err").textContent="No entries to export yet."; return; }
+    function q(v){ v=String(v); if(/^[=+\-@]/.test(v)) v="'"+v; return '"'+v.replace(/"/g,'""')+'"'; }
+    var rows=entries.slice().sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:a.id-b.id});
+    var lines=["Date,Item,Amount (INR)"].concat(rows.map(function(e){ return e.date+","+q(e.item)+","+(e.paise/100).toFixed(2); }));
+    var blob=new Blob(["\uFEFF"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
+    var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="cashbook-"+todayStr()+".csv";
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
+  });
   render();
 })();
 if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}
