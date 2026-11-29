@@ -78,6 +78,41 @@ button.cancel{font:500 1rem "Libre Franklin",sans-serif;background:none;color:va
 .foot button{background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;font:inherit;min-height:44px}
 .foot button.sure{color:var(--danger);font-weight:600}
 .note{color:var(--muted);font-size:.8rem;margin-top:6px;text-align:right}
+
+:root{--warn:#b7791f}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--warn:#e0b04a}}
+:root[data-theme="dark"]{--warn:#e0b04a}
+.chk{display:flex;align-items:center;font-size:.9rem;color:var(--ink);margin:0}
+.chk input{width:auto;min-height:0;margin:0 8px 0 0}
+#bud{margin-top:12px}.budtxt{font-size:.85rem;color:var(--muted);margin-top:5px}
+.meter{height:8px;background:var(--rule);border-radius:4px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--accent);transition:width .3s}
+#q{margin-bottom:12px}
+#cats{background:var(--sheet);border:1px solid var(--rule);border-radius:6px;padding:12px 14px;margin-bottom:12px}
+#cats:empty{display:none}
+.cathead{font:600 .95rem "Spectral",Georgia,serif;margin-bottom:6px}
+.catrow{display:grid;grid-template-columns:84px 1fr auto;gap:10px;align-items:center;padding:3px 0;font-size:.9rem}
+.cat{color:var(--muted);font-size:.78rem}
+.tools{margin-top:18px;background:var(--sheet);border:1px solid var(--rule);border-radius:6px;padding:4px 14px}
+.tools summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+.tool{margin:0 0 16px}
+.inl{display:flex;gap:8px}
+.tools button{font:500 .9rem "Libre Franklin",sans-serif;background:none;color:var(--accent);border:1px solid var(--rule);border-radius:4px;min-height:44px;padding:0 14px;cursor:pointer}
+.msg{font-size:.82rem;color:var(--muted);margin-top:5px}
+.recrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:2px 0;font-size:.9rem}
+#lock{position:fixed;inset:0;z-index:99;background:var(--paper);display:flex;align-items:center;justify-content:center;padding:20px}
+#lock[hidden]{display:none}
+.lockbox{width:100%;max-width:280px;display:grid;gap:12px;text-align:center}
+.lockbox input{text-align:center;letter-spacing:.3em}
+
+.linkbtn{background:none;border:0;color:var(--accent);text-decoration:underline;font:inherit;font-size:.85rem;padding:8px 0 0;cursor:pointer;min-height:44px}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--rule);border-radius:4px;overflow:hidden}
+.seg label{position:relative;margin:0;cursor:pointer;font-size:1rem}
+.seg input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
+.seg span{display:block;text-align:center;padding:11px;background:var(--sheet);color:var(--ink);font-weight:500}
+.seg input:checked+span{background:var(--accent);color:var(--accent-ink)}
+.seg input:focus-visible+span{outline:2px solid var(--accent);outline-offset:-2px}
+.filt{display:flex;gap:8px}
 </style>
 </head>
 <body>
@@ -85,35 +120,54 @@ button.cancel{font:500 1rem "Libre Franklin",sans-serif;background:none;color:va
   <h1>Cash Book</h1>
 
   <section class="total" aria-live="polite">
-    <div class="label" id="totalLabel">Total spent</div>
+    <div class="label" id="totalLabel">Available in bank</div>
     <div class="big num" id="total">₹0.00</div>
-    <div class="sub"><span>Today <b class="num" id="today">₹0.00</b></span><span>This month <b class="num" id="month">₹0.00</b></span></div>
+    <div class="sub"><span>Money in <b class="num" id="tIn">₹0.00</b></span><span>Spent <b class="num" id="tOut">₹0.00</b></span></div>
+    <div class="sub" style="margin-top:4px"><span>Spent today <b class="num" id="today">₹0.00</b></span><span>Spent this month <b class="num" id="month">₹0.00</b></span></div>
+    <button type="button" id="setBalHint" class="linkbtn">Set your current bank balance</button>
+    <div id="bud" hidden><div class="meter"><i id="meterFill"></i></div><div class="budtxt" id="budTxt"></div></div>
   </section>
 
   <form id="f" autocomplete="off">
-    <div><label for="item">Item</label><input id="item" maxlength="80" placeholder="e.g. Groceries" required></div>
-    <div><label for="amount">Cost (₹)</label><input id="amount" inputmode="decimal" placeholder="0.00" required></div>
-    <div class="full"><label for="date">Date</label><input id="date" type="date" required></div>
+    <div class="full seg" role="radiogroup" aria-label="Type"><label><input type="radio" name="type" value="out" checked><span>Spent</span></label><label><input type="radio" name="type" value="in"><span>Money in</span></label></div>
+    <div><label for="item">Description</label><input id="item" maxlength="80" placeholder="e.g. Groceries" required></div>
+    <div><label for="amount" id="amtLabel">Cost (₹)</label><input id="amount" inputmode="decimal" placeholder="0.00" required></div>
+    <div class="full row2"><div><label for="date">Date</label><input id="date" type="date" required></div><div><label for="cat">Category</label><select id="cat"></select></div></div>
+    <label class="full chk" id="repWrap"><input type="checkbox" id="rep"> Repeat every month</label>
     <div class="full btns"><button class="add" id="submitBtn" type="submit">Add spending</button><button class="cancel" id="cancelBtn" type="button" hidden>Cancel</button></div>
     <p class="err full" id="err" role="alert"></p>
   </form>
 
   <div class="bar">
     <h1 style="margin:0">Entries</h1>
-    <select id="filter" aria-label="Show entries from"></select>
+    <div class="filt"><select id="tf" aria-label="Type"><option value="all">All</option><option value="in">Money in</option><option value="out">Spent</option></select><select id="filter" aria-label="Show entries from"></select></div>
   </div>
+  <input id="q" type="search" placeholder="Search items or categories" aria-label="Search">
+  <div id="cats"></div>
   <div class="book" id="book"></div>
   <div class="foot"><button id="export" class="exp" type="button">Export to Excel (CSV)</button><button id="clear" type="button">Clear all entries</button></div>
+  <details class="tools"><summary>Tools &amp; settings</summary>
+    <div class="tool"><label for="balInput">Available money in bank now (₹)</label><div class="inl"><input id="balInput" inputmode="decimal" placeholder="e.g. 25000"><button type="button" id="saveBal">Set</button></div><div class="msg" id="balMsg">Type what your bank app shows today. The app then adds money in and subtracts spending from it. Nothing connects to your bank.</div></div>
+    <div class="tool"><label for="budget">Monthly budget (₹, 0 = off)</label><div class="inl"><input id="budget" inputmode="decimal" placeholder="0"><button type="button" id="saveBudget">Save</button></div></div>
+    <div class="tool"><label>Monthly repeats</label><div id="recList"></div></div>
+    <div class="tool"><label for="importFile">Import from CSV (adds to your entries, skips duplicates)</label><input id="importFile" type="file" accept=".csv,text/csv"><div class="msg" id="impMsg"></div></div>
+    <div class="tool"><label for="pinNew">App lock PIN</label><div class="inl"><input id="pinNew" type="password" inputmode="numeric" maxlength="6" placeholder="4–6 digits"><button type="button" id="setPin">Set PIN</button><button type="button" id="rmPin" hidden>Remove</button></div><div class="msg" id="pinMsg"></div></div>
+  </details>
   <div class="note">Saved only in this browser. Nothing is sent anywhere.</div>
 </div>
 
+<div id="lock" hidden><div class="lockbox"><h1>Cash Book</h1><input id="pinIn" type="password" inputmode="numeric" maxlength="6" placeholder="PIN" autocomplete="off" aria-label="PIN"><button id="unlock" class="add" type="button">Unlock</button><p class="err" id="pinErr"></p></div></div>
 <script>
 (function(){
-  var KEY="cashbook:v1", entries=[], filter="all", editingId=null;
+  var KEY="cashbook:v1", META="cashbook:meta:v1", entries=[], filter="all", editingId=null, q="", tf="all", meta={budget:0,pin:"",rec:[],open:0,balSet:false};
+  var CATS=["Food","Transport","Bills","Shopping","Health","Other"], INCATS=["Salary","Gift","Refund","Other"];
   var $=function(id){return document.getElementById(id)};
 
   try{ var raw=localStorage.getItem(KEY); if(raw) entries=JSON.parse(raw)||[]; }catch(e){ entries=[]; }
   function save(){ try{ localStorage.setItem(KEY,JSON.stringify(entries)); }catch(e){} }
+  try{ var mr=localStorage.getItem(META); if(mr){ var mm=JSON.parse(mr); meta.budget=mm.budget||0; meta.pin=mm.pin||""; meta.rec=mm.rec||[]; meta.open=mm.open||0; meta.balSet=!!mm.balSet; } }catch(e){}
+  function saveMeta(){ try{ localStorage.setItem(META,JSON.stringify(meta)); }catch(e){} }
+  function sha(s){ s="cb:"+s; if(window.crypto&&crypto.subtle&&window.TextEncoder){ return crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("")}); } var h=5381; for(var i=0;i<s.length;i++) h=((h<<5)+h+s.charCodeAt(i))|0; return Promise.resolve("w"+h); }
 
   function money(p){ return "₹"+(p/100).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2}); }
   function todayStr(){ var d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
@@ -124,9 +178,16 @@ button.cancel{font:500 1rem "Libre Franklin",sans-serif;background:none;color:va
 
   function render(){
     var t=todayStr(), m=t.slice(0,7);
-    $("total").textContent=money(sum(entries));
-    $("today").textContent=money(sum(entries.filter(function(e){return e.date===t})));
-    $("month").textContent=money(sum(entries.filter(function(e){return e.date.slice(0,7)===m})));
+    var tin=sum(ins(entries)), tout=sum(outs(entries)), bal=meta.open+tin-tout;
+    $("total").textContent=neg(bal); $("tIn").textContent=money(tin); $("tOut").textContent=money(tout); $("setBalHint").hidden=meta.balSet;
+    $("today").textContent=money(sum(outs(entries.filter(function(e){return e.date===t}))));
+    var ms=sum(outs(entries.filter(function(e){return e.date.slice(0,7)===m})));
+    $("month").textContent=money(ms);
+    var bud=meta.budget, bx=$("bud");
+    if(bud>0){ var pct=ms/bud, fl=$("meterFill"); bx.hidden=false; fl.style.width=Math.min(100,pct*100)+"%";
+      fl.style.background=pct>1?"var(--danger)":pct>=.8?"var(--warn)":"var(--accent)";
+      $("budTxt").textContent=pct>1?money(ms-bud)+" over this month’s budget":money(bud-ms)+" left of "+money(bud)+" budget"; }
+    else bx.hidden=true;
 
     var months=Array.from(new Set(entries.map(function(e){return e.date.slice(0,7)}))).sort().reverse();
     if(filter!=="all" && months.indexOf(filter)<0) filter="all";
@@ -134,23 +195,23 @@ button.cancel{font:500 1rem "Libre Franklin",sans-serif;background:none;color:va
     var o=el("option",null,"All time"); o.value="all"; sel.appendChild(o);
     months.forEach(function(mm){ var op=el("option",null,monthLabel(mm)); op.value=mm; sel.appendChild(op); });
     sel.value=filter;
-    $("totalLabel").textContent="Total spent";
+    $("totalLabel").textContent="Available in bank";
 
-    var list=entries.filter(function(e){return filter==="all"||e.date.slice(0,7)===filter})
+    var list=entries.filter(function(e){return (filter==="all"||e.date.slice(0,7)===filter)&&(tf==="all"||(tf==="in")===(e.type==="in"))&&(!q||(e.item+" "+(e.cat||"Other")).toLowerCase().indexOf(q)>=0)})
       .sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:b.id-a.id});
-    var book=$("book"); book.innerHTML="";
+    var book=$("book"); book.innerHTML=""; drawCats(list.filter(function(e){return (tf==="in")===(e.type==="in")}));
     if(!list.length){ book.appendChild(el("div","empty","Nothing recorded yet. Add your first item above.")); return; }
 
     var groups={}, order=[];
     list.forEach(function(e){ if(!groups[e.date]){groups[e.date]=[];order.push(e.date);} groups[e.date].push(e); });
     var n=list.length;
     order.forEach(function(d){
-      var h=el("div","day"); h.appendChild(el("span",null,fmtDay(d))); h.appendChild(el("span","num",money(sum(groups[d])))); book.appendChild(h);
+      var h=el("div","day"); h.appendChild(el("span",null,fmtDay(d))); h.appendChild(el("span","num",sg(net(groups[d])))); book.appendChild(h);
       groups[d].forEach(function(e){
         var r=el("div","line");
         r.appendChild(el("span","n num",String(n--)));
-        r.appendChild(el("span","item",e.item));
-        r.appendChild(el("span","amt num",money(e.paise)));
+        var it=el("span","item",e.item); it.appendChild(el("span","cat"," · "+(e.cat||"Other"))); r.appendChild(it);
+        var am=el("span","amt num",(e.type==="in"?"+":"")+money(e.paise)); if(e.type==="in") am.style.color="var(--accent)"; r.appendChild(am);
         var acts=el("div","acts");
         var ed=el("button","ed","Edit"); ed.type="button"; ed.setAttribute("aria-label","Edit "+e.item);
         ed.addEventListener("click",function(){ startEdit(e); });
@@ -163,14 +224,14 @@ button.cancel{font:500 1rem "Libre Franklin",sans-serif;background:none;color:va
 
   function startEdit(e){
     editingId=e.id;
-    $("item").value=e.item; $("amount").value=String(e.paise/100); $("date").value=e.date;
+    $("item").value=e.item; $("amount").value=String(e.paise/100); $("date").value=e.date; setType(e.type||"out"); $("cat").value=e.cat||"Other"; $("repWrap").hidden=true;
     $("submitBtn").textContent="Save changes"; $("cancelBtn").hidden=false; $("err").textContent="";
     $("item").scrollIntoView({block:"center"}); $("item").focus();
   }
   function stopEdit(){
     editingId=null;
-    $("item").value=""; $("amount").value=""; $("date").value=todayStr();
-    $("submitBtn").textContent="Add spending"; $("cancelBtn").hidden=true; $("err").textContent="";
+    $("item").value=""; $("amount").value=""; $("date").value=todayStr(); $("repWrap").hidden=false; $("rep").checked=false;
+    $("cancelBtn").hidden=true; $("err").textContent=""; typeUi();
   }
   $("cancelBtn").addEventListener("click",stopEdit);
   $("date").value=todayStr();
@@ -180,14 +241,17 @@ button.cancel{font:500 1rem "Libre Franklin",sans-serif;background:none;color:va
     ev.preventDefault();
     var item=$("item").value.trim(), amt=parseFloat($("amount").value.replace(/,/g,"")), date=$("date").value;
     var err=$("err"); err.textContent="";
-    if(!item){ err.textContent="Enter what you bought."; return; }
+    if(!item){ err.textContent="Enter a description."; return; }
     if(!isFinite(amt)||amt<=0){ err.textContent="Enter a cost greater than zero, like 120 or 49.50."; return; }
     if(!date){ err.textContent="Pick a date."; return; }
     if(editingId!==null){
-      entries.forEach(function(x){ if(x.id===editingId){ x.item=item; x.paise=Math.round(amt*100); x.date=date; } });
+      entries.forEach(function(x){ if(x.id===editingId){ x.item=item; x.paise=Math.round(amt*100); x.date=date; x.cat=$("cat").value; x.type=curType(); } });
       save(); stopEdit(); render(); return;
     }
-    entries.push({id:Date.now()+Math.random(),item:item,paise:Math.round(amt*100),date:date});
+    var cat=$("cat").value, paise=Math.round(amt*100);
+    var ty=curType();
+    entries.push({id:Date.now()+Math.random(),item:item,paise:paise,date:date,cat:cat,type:ty});
+    if($("rep").checked){ meta.rec.push({id:Date.now()+Math.random(),item:item,paise:paise,cat:cat,type:ty,day:+date.slice(8,10),last:date.slice(0,7)}); saveMeta(); drawRec(); $("rep").checked=false; }
     save(); render();
     $("item").value=""; $("amount").value=""; $("item").focus();
   });
@@ -197,7 +261,7 @@ button.cancel{font:500 1rem "Libre Franklin",sans-serif;background:none;color:va
     if(!entries.length) return;
     if(!armed){ armed=true; clearBtn.textContent="Tap again to delete everything"; clearBtn.classList.add("sure");
       timer=setTimeout(reset,4000); return; }
-    entries=[]; save(); render(); reset();
+    meta.open+=sum(ins(entries))-sum(outs(entries)); saveMeta(); entries=[]; save(); render(); reset();
   });
   function reset(){ armed=false; clearTimeout(timer); clearBtn.textContent="Clear all entries"; clearBtn.classList.remove("sure"); }
 
@@ -205,11 +269,116 @@ button.cancel{font:500 1rem "Libre Franklin",sans-serif;background:none;color:va
     if(!entries.length){ $("err").textContent="No entries to export yet."; return; }
     function q(v){ v=String(v); if(/^[=+\-@]/.test(v)) v="'"+v; return '"'+v.replace(/"/g,'""')+'"'; }
     var rows=entries.slice().sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:a.id-b.id});
-    var lines=["Date,Item,Amount (INR)"].concat(rows.map(function(e){ return e.date+","+q(e.item)+","+(e.paise/100).toFixed(2); }));
+    var lines=["Date,Item,Amount (INR),Category,Type"].concat(rows.map(function(e){ return e.date+","+q(e.item)+","+(e.paise/100).toFixed(2)+","+q(e.cat||"Other")+","+(e.type==="in"?"Money in":"Spent"); }));
     var blob=new Blob(["\uFEFF"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
     var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="cashbook-"+todayStr()+".csv";
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
   });
+  function ins(l){return l.filter(function(e){return e.type==="in"})}
+  function outs(l){return l.filter(function(e){return e.type!=="in"})}
+  function net(l){return sum(ins(l))-sum(outs(l))}
+  function neg(p){return (p<0?"−":"")+money(Math.abs(p))}
+  function sg(p){return (p>0?"+":p<0?"−":"")+money(Math.abs(p))}
+  function catsFor(t){return t==="in"?INCATS:CATS}
+  function curType(){return document.querySelector('input[name="type"]:checked').value}
+  function setType(t){document.querySelector('input[name="type"][value="'+t+'"]').checked=true; typeUi();}
+  function typeUi(){
+    var t=curType(), sel=$("cat"); sel.innerHTML="";
+    catsFor(t).forEach(function(c){var o=el("option",null,c); o.value=c; sel.appendChild(o);}); sel.value="Other";
+    $("submitBtn").textContent=editingId!==null?"Save changes":(t==="in"?"Add money in":"Add spending");
+    $("item").placeholder=t==="in"?"e.g. Salary":"e.g. Groceries";
+    $("amtLabel").textContent=t==="in"?"Amount in (₹)":"Cost (₹)";
+  }
+  $("tf").addEventListener("change",function(e){ tf=e.target.value; render(); });
+  $("saveBal").addEventListener("click",function(){
+    var v=parseFloat($("balInput").value.replace(/,/g,""));
+    if(!isFinite(v)){ $("balMsg").textContent="Enter a number, like 25000."; return; }
+    meta.open=Math.round(v*100)-(sum(ins(entries))-sum(outs(entries))); meta.balSet=true; saveMeta(); render();
+    $("balMsg").textContent="Balance set to "+neg(Math.round(v*100))+"."; $("balInput").value="";
+  });
+  $("setBalHint").addEventListener("click",function(){ var d=document.querySelector(".tools"); d.open=true; d.scrollIntoView({block:"start"}); $("balInput").focus(); });
+  function drawCats(list){
+    var box=$("cats"); box.innerHTML=""; if(!list.length) return;
+    var t={}; list.forEach(function(e){var c=e.cat||"Other"; t[c]=(t[c]||0)+e.paise;});
+    var tot=sum(list); box.appendChild(el("div","cathead",tf==="in"?"Money in by source":"Spent by category"));
+    Object.keys(t).sort(function(a,b){return t[b]-t[a]}).forEach(function(c){
+      var r=el("div","catrow"), m=el("div","meter"), i=document.createElement("i");
+      i.style.width=(t[c]/tot*100)+"%"; m.appendChild(i);
+      r.appendChild(el("span",null,c)); r.appendChild(m); r.appendChild(el("span","num",money(t[c]))); box.appendChild(r);
+    });
+  }
+  function drawRec(){
+    var box=$("recList"); box.innerHTML="";
+    if(!meta.rec.length){ box.appendChild(el("div","msg","None yet. Tick “Repeat every month” when adding an entry.")); return; }
+    meta.rec.forEach(function(r){
+      var row=el("div","recrow"); row.appendChild(el("span",null,r.item+" · "+(r.type==="in"?"+":"")+money(r.paise)+" on day "+r.day));
+      var b=el("button",null,"Stop"); b.type="button";
+      b.addEventListener("click",function(){ meta.rec=meta.rec.filter(function(x){return x.id!==r.id}); saveMeta(); drawRec(); });
+      row.appendChild(b); box.appendChild(row);
+    });
+  }
+  function applyRec(){
+    var t=todayStr(), cm=t.slice(0,7), added=false;
+    meta.rec.forEach(function(r){
+      for(var g=0;g<600;g++){
+        var p=r.last.split("-"), y=+p[0], mo=+p[1]+1; if(mo>12){mo=1;y++;}
+        var ym=y+"-"+String(mo).padStart(2,"0"); if(ym>cm) break;
+        var dim=new Date(y,mo,0).getDate(), d=ym+"-"+String(Math.min(r.day,dim)).padStart(2,"0");
+        if(d>t) break;
+        entries.push({id:Date.now()+Math.random(),item:r.item,paise:r.paise,date:d,cat:r.cat,type:r.type||"out"}); r.last=ym; added=true;
+      }
+    });
+    if(added){ save(); saveMeta(); }
+  }
+  function parseCSV(t){
+    t=t.replace(/^\uFEFF/,""); var rows=[],row=[],f="",inq=false;
+    for(var i=0;i<t.length;i++){ var c=t[i];
+      if(inq){ if(c==='"'){ if(t[i+1]==='"'){f+='"';i++;} else inq=false; } else f+=c; }
+      else if(c==='"') inq=true;
+      else if(c===","){row.push(f);f="";}
+      else if(c==="\n"||c==="\r"){ if(c==="\r"&&t[i+1]==="\n")i++; row.push(f);f=""; if(row.length>1||row[0]!=="") rows.push(row); row=[]; }
+      else f+=c; }
+    if(f!==""||row.length){row.push(f);rows.push(row);} return rows;
+  }
+  $("importFile").addEventListener("change",function(ev){
+    var file=ev.target.files[0]; if(!file) return;
+    var rd=new FileReader();
+    rd.onload=function(){
+      var rows=parseCSV(String(rd.result)), add=0, skip=0, bad=0, seen={};
+      entries.forEach(function(e){seen[e.date+"|"+e.item+"|"+e.paise+"|"+(e.cat||"Other")+"|"+(e.type||"out")]=1;});
+      var start=/^\d{4}-/.test((rows[0]||[""])[0])?0:1;
+      rows.slice(start).forEach(function(r){
+        var d=(r[0]||"").trim(), it=(r[1]||"").replace(/^'/,"").trim(), a=parseFloat((r[2]||"").replace(/,/g,"")), c=(r[3]||"").trim(), ty=/^(money in|in)$/i.test((r[4]||"").trim())?"in":"out";
+        if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||!it||!isFinite(a)||a<=0){bad++;return;}
+        if(catsFor(ty).indexOf(c)<0) c="Other";
+        var pp=Math.round(a*100), k=d+"|"+it+"|"+pp+"|"+c+"|"+ty;
+        if(seen[k]){skip++;return;} seen[k]=1;
+        entries.push({id:Date.now()+Math.random(),item:it.slice(0,80),paise:pp,date:d,cat:c,type:ty}); add++;
+      });
+      save(); render();
+      $("impMsg").textContent="Imported "+add+", skipped "+skip+" duplicates"+(bad?", "+bad+" unreadable rows":"")+".";
+      ev.target.value="";
+    };
+    rd.readAsText(file);
+  });
+  $("budget").value=meta.budget?String(meta.budget/100):"";
+  $("saveBudget").addEventListener("click",function(){ var v=parseFloat($("budget").value.replace(/,/g,"")); meta.budget=isFinite(v)&&v>0?Math.round(v*100):0; saveMeta(); render(); });
+  $("q").addEventListener("input",function(e){ q=e.target.value.trim().toLowerCase(); render(); });
+  function showLock(){ if(!meta.pin) return; $("lock").hidden=false; $("pinIn").value=""; $("pinErr").textContent=""; setTimeout(function(){$("pinIn").focus();},50); }
+  function pinUi(){ $("rmPin").hidden=!meta.pin; $("setPin").textContent=meta.pin?"Change PIN":"Set PIN"; }
+  function tryUnlock(){ sha($("pinIn").value).then(function(h){ if(h===meta.pin){ $("lock").hidden=true; } else { $("pinErr").textContent="Wrong PIN."; $("pinIn").value=""; } }); }
+  $("unlock").addEventListener("click",tryUnlock);
+  $("pinIn").addEventListener("keydown",function(e){ if(e.key==="Enter") tryUnlock(); });
+  $("setPin").addEventListener("click",function(){
+    var v=$("pinNew").value; if(!/^\d{4,6}$/.test(v)){ $("pinMsg").textContent="Use 4 to 6 digits."; return; }
+    sha(v).then(function(h){ meta.pin=h; saveMeta(); $("pinNew").value=""; pinUi();
+      $("pinMsg").textContent="PIN saved. If you forget it, the only way back in is clearing this site’s data, which erases your entries, so keep an exported CSV."; });
+  });
+  $("rmPin").addEventListener("click",function(){ meta.pin=""; saveMeta(); pinUi(); $("pinMsg").textContent="PIN removed."; });
+  var hiddenAt=0;
+  document.addEventListener("visibilitychange",function(){ if(document.hidden) hiddenAt=Date.now(); else if(meta.pin&&hiddenAt&&Date.now()-hiddenAt>30000) showLock(); });
+  Array.prototype.forEach.call(document.querySelectorAll('input[name="type"]'),function(r){r.addEventListener("change",typeUi);}); typeUi();
+  showLock(); pinUi(); drawRec(); applyRec();
   render();
 })();
 if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}
